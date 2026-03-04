@@ -1,0 +1,166 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAMERIERI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-6">  <div class="max-w-6xl mx-auto">
+    <h1 class="text-3xl font-bold mb-4 text-center">Restaurant Table Manager</h1><!-- Search Bar -->
+<div class="mb-6 flex gap-4">
+  <input id="searchInput" type="text" placeholder="Search table number or reservation name..."
+    class="flex-1 p-3 border rounded-xl shadow" onkeyup="searchTables()" />
+</div>
+
+<div class="grid md:grid-cols-2 gap-8">
+
+  <!-- Rooftop -->
+  <div class="bg-white p-6 rounded-2xl shadow">
+    <h2 class="text-2xl font-semibold mb-4">Rooftop</h2>
+    <div id="rooftop" class="grid grid-cols-3 gap-4"></div>
+  </div>
+
+  <!-- Sala Interna -->
+  <div class="bg-white p-6 rounded-2xl shadow">
+    <h2 class="text-2xl font-semibold mb-4">Sala Interna</h2>
+    <div id="sala" class="grid grid-cols-3 gap-4"></div>
+  </div>
+
+</div>
+
+  </div>  <!-- Modal -->  <div id="modal" class="fixed inset-0 bg-black bg-opacity-40 hidden items-center justify-center">
+    <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+      <h3 id="modalTitle" class="text-xl font-bold mb-4"></h3><label class="block mb-2 font-semibold">Reservation Name</label>
+  <input id="reservationInput" type="text" class="w-full p-2 border rounded mb-4" placeholder="Name of customer" />
+
+  <label class="block mb-2 font-semibold">Number of Guests</label>
+  <input id="guestInput" type="number" min="0" class="w-full p-2 border rounded mb-4" />
+
+  <label class="block mb-2 font-semibold">Order / Consumption</label>
+  <textarea id="orderInput" rows="4" class="w-full p-2 border rounded mb-4" placeholder="Example: 2 Pizza, 3 Coca-Cola..."></textarea>
+
+  <div class="flex justify-between">
+    <button onclick="clearTable()" class="px-4 py-2 bg-yellow-500 text-white rounded-xl">Clear</button>
+    <button onclick="closeModal()" class="px-4 py-2 bg-gray-400 text-white rounded-xl">Cancel</button>
+    <button onclick="saveTableData()" class="px-4 py-2 bg-blue-600 text-white rounded-xl">Save</button>
+  </div>
+</div>
+
+  </div>  <script>
+    const rooftopTables = [1,2,3,7,8,9,10,15,16,17,18,20,91,93,94];
+    const salaTables = [1,3,6,14,18,20,21];
+
+    let selectedTableButton = null;
+
+    function createTableButton(number) {
+      const button = document.createElement("button");
+      button.className = "p-4 rounded-2xl font-semibold shadow bg-green-500 text-white";
+      button.dataset.number = number;
+      button.dataset.status = "free";
+      button.dataset.guests = "";
+      button.dataset.order = "";
+      button.dataset.reservation = "";
+
+      updateButtonDisplay(button);
+
+      button.addEventListener("click", () => {
+        selectedTableButton = button;
+        document.getElementById("modalTitle").textContent = `Table ${number}`;
+        document.getElementById("reservationInput").value = button.dataset.reservation;
+        document.getElementById("guestInput").value = button.dataset.guests;
+        document.getElementById("orderInput").value = button.dataset.order;
+        document.getElementById("modal").classList.remove("hidden");
+        document.getElementById("modal").classList.add("flex");
+      });
+
+      return button;
+    }
+
+    function updateButtonDisplay(button) {
+      const number = button.dataset.number;
+      const guests = button.dataset.guests;
+      const reservation = button.dataset.reservation;
+
+      if (guests && guests > 0) {
+        button.classList.remove("bg-green-500");
+        button.classList.add("bg-red-500");
+        button.innerHTML = `
+          <div class='font-bold'>Table ${number}</div>
+          <div class='text-sm'>${guests} Guests</div>
+        `;
+      } else if (reservation) {
+        button.classList.remove("bg-green-500");
+        button.classList.add("bg-yellow-500");
+        button.innerHTML = `
+          <div class='font-bold'>Table ${number}</div>
+          <div class='text-sm'>Reserved</div>
+        `;
+      } else {
+        button.classList.remove("bg-red-500","bg-yellow-500");
+        button.classList.add("bg-green-500");
+        button.innerHTML = `
+          <div class='font-bold'>Table ${number}</div>
+          <div class='text-sm'>Free</div>
+        `;
+      }
+    }
+
+    function saveTableData() {
+      const reservation = document.getElementById("reservationInput").value;
+      const guests = document.getElementById("guestInput").value;
+      const order = document.getElementById("orderInput").value;
+
+      if (!selectedTableButton) return;
+
+      selectedTableButton.dataset.reservation = reservation;
+      selectedTableButton.dataset.guests = guests;
+      selectedTableButton.dataset.order = order;
+
+      updateButtonDisplay(selectedTableButton);
+      closeModal();
+    }
+
+    function clearTable() {
+      if (!selectedTableButton) return;
+      selectedTableButton.dataset.reservation = "";
+      selectedTableButton.dataset.guests = "";
+      selectedTableButton.dataset.order = "";
+      updateButtonDisplay(selectedTableButton);
+      closeModal();
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.add("hidden");
+      document.getElementById("modal").classList.remove("flex");
+    }
+
+    function loadTables(containerId, tables) {
+      const container = document.getElementById(containerId);
+      tables.forEach(table => {
+        container.appendChild(createTableButton(table));
+      });
+    }
+
+    function searchTables() {
+      const query = document.getElementById("searchInput").value.toLowerCase();
+      const buttons = document.querySelectorAll("button");
+
+      buttons.forEach(button => {
+        const number = button.dataset.number;
+        const reservation = button.dataset.reservation.toLowerCase();
+
+        if (
+          number.includes(query) ||
+          reservation.includes(query)
+        ) {
+          button.style.display = "block";
+        } else {
+          button.style.display = "none";
+        }
+      });
+    }
+
+    loadTables("rooftop", rooftopTables);
+    loadTables("sala", salaTables);
+  </script></body>
+</html>
